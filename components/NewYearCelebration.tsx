@@ -224,7 +224,6 @@ export function NewYearCelebration({ children }: { children: React.ReactNode }) 
   const [showYearTitle, setShowYearTitle] = useState<boolean>(false);
   const [previewMode, setPreviewMode] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
-  const [isDev, setIsDev] = useState<boolean>(false);
   const [ubTime, setUbTime] = useState<string>("");
 
   // Single authoritative clock source stored in ref (avoids stale closures and timer drift)
@@ -329,8 +328,6 @@ export function NewYearCelebration({ children }: { children: React.ReactNode }) 
 
   // Detect dev mode, reduced motion, URL preview params, and listen for custom preview event
   useEffect(() => {
-    setIsDev(process.env.NODE_ENV === "development");
-
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
     const onMq = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
@@ -1386,16 +1383,21 @@ export function NewYearCelebration({ children }: { children: React.ReactNode }) 
     <>
       {children}
 
-      {/* Dev-only unobtrusive quick-preview launcher (never changes real scheduled time) */}
-      {isDev && !overlayVisible && (
+      {/* Colorful celebration launcher */}
+      {!overlayVisible && (
         <button
           type="button"
-          onClick={() => startPreview("countdown10")}
-          className="fixed bottom-4 right-4 z-[90] flex items-center gap-2 rounded-full border border-amber-300/60 bg-[#14112b]/90 px-4 py-2 text-xs font-bold text-amber-200 shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-[#1e1940]"
-          title="Preview New Year 2027 celebration (dev only)"
+          onClick={() => startPreview("fireworks")}
+          className="fixed bottom-4 right-4 z-[90] flex items-center gap-2 rounded-full border border-white/70 px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_8px_30px_rgba(236,72,153,0.45)] backdrop-blur-md transition hover:scale-105 active:scale-95"
+          style={{
+            background:
+              "linear-gradient(135deg, #ef4444 0%, #f472b6 28%, #a855f7 58%, #3b82f6 78%, #facc15 100%)",
+          }}
+          title="Өнгө үзэмжтэй салют буудах"
+          aria-label="Салют буудах"
         >
           <span>🎆</span>
-          <span>2027 Preview</span>
+          <span>Салют буудах</span>
         </button>
       )}
 
