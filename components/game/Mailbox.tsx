@@ -81,7 +81,9 @@ export function Mailbox({ onClose }: MailboxProps) {
                       {letter.from === "you" ? "→" : "←"} {letter.body}
                     </p>
                     <p className="text-xs text-gray-500">
-                      {new Date(letter.createdAt).toLocaleDateString("mn-MN")}
+                      {new Intl.DateTimeFormat("mn-MN", {
+                        timeZone: "Asia/Ulaanbaatar",
+                      }).format(new Date(letter.createdAt))}
                     </p>
                   </div>
                   {!letter.read && letter.from === "partner" && (

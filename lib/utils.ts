@@ -33,6 +33,7 @@ export function formatDateInZone(
 
 export function formatDateTime(ts: number): string {
   return new Date(ts).toLocaleString("mn-MN", {
+    timeZone: "Asia/Ulaanbaatar",
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -59,13 +60,13 @@ export function daysTogether(since?: string): number | null {
   return Math.floor((Date.now() - start) / 86400000);
 }
 
-export function countdownTo(targetISO: string): {
+export function countdownTo(targetISO: string, now = Date.now()): {
   days: number;
   hours: number;
   minutes: number;
   seconds: number;
 } {
-  const diff = Math.max(0, new Date(targetISO).getTime() - Date.now());
+  const diff = Math.max(0, new Date(targetISO).getTime() - now);
   return {
     days: Math.floor(diff / 86400000),
     hours: Math.floor((diff % 86400000) / 3600000),
@@ -78,10 +79,15 @@ export function countdownTo(targetISO: string): {
  * Returns the exact next New Year midnight in Mongolia local time (Asia/Ulaanbaatar, UTC+8).
  * Independent of the visitor's computer timezone.
  */
-export function nextNewYear(): Date {
+export function nextNewYear(referenceDate: Date = new Date()): Date {
   const UTC_PLUS_8_MS = 8 * 60 * 60 * 1000;
-  const nowInUb = new Date(Date.now() + UTC_PLUS_8_MS);
-  const nextYear = nowInUb.getUTCFullYear() + 1;
-  // Jan 1, nextYear 00:00:00 UTC+8 === Dec 31, (nextYear-1) 16:00:00 UTC
-  return new Date(Date.UTC(nextYear - 1, 11, 31, 16, 0, 0));
+  const currentYearInUb = Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Ulaanbaatar",
+      year: "numeric",
+    }).format(referenceDate)
+  );
+  const nextYear = currentYearInUb + 1;
+  // Mongolia is UTC+8; Jan 1 at 00:00 there is Dec 31 at 16:00 UTC.
+  return new Date(Date.UTC(nextYear, 0, 1) - UTC_PLUS_8_MS);
 }

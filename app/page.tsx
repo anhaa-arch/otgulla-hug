@@ -18,7 +18,7 @@ import { TeddyBear } from "@/components/TeddyBear";
 import { TIMEZONES, DEFAULT_BEAR_PAIR } from "@/lib/constants";
 import { formatDateInZone, formatTimeInZone, timeAgo } from "@/lib/utils";
 import { sounds } from "@/lib/sound";
-import { getInteractions, recordInteraction, getActivities, addActivity } from "@/lib/data";
+import { recordInteraction, getActivities, addActivity } from "@/lib/data";
 
 function useNow() {
   const [now, setNow] = useState<Date | null>(null);
@@ -34,9 +34,12 @@ export default function HomePage() {
   const { settings } = useApp();
   const now = useNow();
   const [pulse, setPulse] = useState<"hug" | "kiss" | null>(null);
-  const [interactions, setInteractions] = useState(() => getInteractions());
-  const [activities, setActivities] = useState(() => getActivities());
+  const [activities, setActivities] = useState<ReturnType<typeof getActivities>>([]);
   const [bears] = useState(() => DEFAULT_BEAR_PAIR);
+
+  useEffect(() => {
+    setActivities(getActivities());
+  }, []);
 
   const yourName = settings.yourName;
   const partnerName = settings.partnerName;
@@ -46,7 +49,6 @@ export default function HomePage() {
   const quickAction = (kind: "hug" | "kiss" | "iloveyou") => {
     recordInteraction(kind);
     sounds[kind === "kiss" ? "kiss" : "love"]();
-    setInteractions(getInteractions());
     addActivity(`Хайр илгээгдлээ: ${kind}`);
     setActivities(getActivities());
     if (kind === "hug" || kind === "kiss") {

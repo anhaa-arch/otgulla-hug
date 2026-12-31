@@ -22,7 +22,16 @@ function buildDeck(): Card[] {
     deck.push({ id: pair * 2, icon, pair, flipped: false, matched: false });
     deck.push({ id: pair * 2 + 1, icon, pair, flipped: false, matched: false });
   });
-  return deck.sort(() => Math.random() - 0.5);
+  return deck;
+}
+
+function shuffleDeck(): Card[] {
+  const deck = buildDeck();
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
 }
 
 export function MemoryMatch({ scoreSink }: { scoreSink?: { submit?: (score: number, detail?: Record<string, unknown>) => void; best?: number } }) {
@@ -35,12 +44,16 @@ export function MemoryMatch({ scoreSink }: { scoreSink?: { submit?: (score: numb
   const [best, setBest] = useState(scoreSink?.best ?? 999);
 
   useEffect(() => {
+    setCards(shuffleDeck());
+  }, []);
+
+  useEffect(() => {
     if (scoreSink?.best !== undefined) setBest(scoreSink.best);
     else setBest(getBestScore("memory-match") || 999);
   }, [scoreSink?.best]);
 
   const reset = () => {
-    setCards(buildDeck());
+    setCards(shuffleDeck());
     setOpen([]);
     setMoves(0);
     setMatchedPairs(0);

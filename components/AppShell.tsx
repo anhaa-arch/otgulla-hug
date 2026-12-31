@@ -36,6 +36,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   const isChristmas = pathname.startsWith("/christmas");
   const isGameRoute = GAME_NAV.some(({ href }) => pathname.startsWith(href)) || pathname === "/hug";
+  const isLettersRoute = pathname.startsWith("/letters");
 
   useEffect(() => {
     setSoundEnabled(settings.soundEnabled);
@@ -141,7 +142,11 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
 
         {/* Game viewport */}
-        <main className="relative z-10 pt-16 h-screen overflow-hidden">
+        <main
+          className={`relative z-10 pt-16 h-screen ${
+            isLettersRoute ? "overflow-y-auto" : "overflow-hidden"
+          }`}
+        >
           {children}
         </main>
       </div>

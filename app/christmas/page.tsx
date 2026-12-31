@@ -166,9 +166,16 @@ export default function ChristmasPage() {
     };
   }, [musicOn]);
 
-  const nyTarget = nextNewYear();
-  const cd = now ? countdownTo(nyTarget.toISOString()) : null;
-  const targetYear = new Date(nyTarget.getTime() + 8 * 3600000).getUTCFullYear();
+  const nyTarget = now ? nextNewYear(now) : null;
+  const cd = now && nyTarget
+    ? countdownTo(nyTarget.toISOString(), now.getTime())
+    : null;
+  const targetYear = nyTarget
+    ? new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Ulaanbaatar",
+        year: "numeric",
+      }).format(nyTarget)
+    : "—";
 
   const saveLetter = () => {
     if (!draft.trim()) return;

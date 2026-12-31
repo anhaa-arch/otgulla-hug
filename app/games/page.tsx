@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Trophy, Star } from "lucide-react";
 import { HeartCatcher } from "@/components/games/HeartCatcher";
@@ -35,6 +35,11 @@ export default function GamesPage() {
   const { submitScore, bestFor } = useGameScores();
   const { member, coupleId } = useCouple();
   const useCloud = configured && Boolean(coupleId);
+  const [localScores, setLocalScores] = useState<ReturnType<typeof getScores>>([]);
+
+  useEffect(() => {
+    setLocalScores(getScores());
+  }, []);
 
   const sinkFor = (type: "heart-catcher" | "memory" | "bloom" | "signal") =>
     useCloud
@@ -60,7 +65,6 @@ export default function GamesPage() {
       return bestFor(type, member?.user_id)?.toString() || "—";
     }
 
-    const localScores = getScores();
     const type = typeMap[gameId];
     if (type === "xo" || type === "roadmap") return "—";
     return localScores.find((s) => s.gameId === type)?.best?.toString() || "—";
