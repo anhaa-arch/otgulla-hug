@@ -36,7 +36,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   const isChristmas = pathname.startsWith("/christmas");
   const isGameRoute = GAME_NAV.some(({ href }) => pathname.startsWith(href)) || pathname === "/hug";
-  const isLettersRoute = pathname.startsWith("/letters");
+  const isScrollableGameRoute = ["/gifts", "/letters", "/teddy"].some((route) =>
+    pathname.startsWith(route)
+  );
 
   useEffect(() => {
     setSoundEnabled(settings.soundEnabled);
@@ -144,7 +146,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         {/* Game viewport */}
         <main
           className={`relative z-10 pt-16 h-screen ${
-            isLettersRoute ? "overflow-y-auto" : "overflow-hidden"
+            isScrollableGameRoute ? "overflow-y-auto" : "overflow-hidden"
           }`}
         >
           {children}
