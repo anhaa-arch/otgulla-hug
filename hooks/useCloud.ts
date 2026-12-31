@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/config";
 import { useCouple } from "@/components/CoupleProvider";
@@ -9,12 +9,10 @@ import {
   getBestScore,
   getInteractions,
   getLetters,
-  getQuizQuestions,
   getScores,
   markInteractionsRead,
   recordInteraction as recordLocalInteraction,
   saveLetter as saveLocalLetter,
-  saveQuizQuestions,
   saveScore as saveLocalScore,
   deleteLetter as deleteLocalLetter,
   addActivity as addLocalActivity,
@@ -22,9 +20,14 @@ import {
 import type {
   Activity,
   GameScore,
+  Gift,
+  HousePresence,
+  HouseRoom,
+  HouseShared,
+  HouseSpot,
   Interaction,
   Letter,
-  QuizQuestion,
+  RingEvent,
   TeddyConfig,
 } from "@/lib/types";
 import { useApp as useAppSettings } from "@/components/AppContext";
@@ -636,7 +639,7 @@ export function useGameScores() {
   }, [configured, coupleId, load]);
 
   const submitScore = useCallback(
-    async (gameType: "heart-catcher" | "memory" | "quiz", score: number, detail?: Record<string, unknown>) => {
+    async (gameType: "heart-catcher" | "memory" | "bloom" | "signal", score: number, detail?: Record<string, unknown>) => {
       const supabase = createClient();
       if (!supabase || !coupleId || !user) {
         saveLocalScore(gameType, score, detail ? JSON.stringify(detail) : undefined);
@@ -804,27 +807,323 @@ export function useXoGame() {
   return { games, createGame, joinGame, makeMove, myMark, refresh: load };
 }
 
-/* ── quiz questions (shared, couple-scoped via local for now) ────── */
+/* ── shared house ────────────────────────────────────────────────── */
 
-export function useQuizQuestions() {
-  const { configured, coupleId } = useCouple();
-  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+export function useHouse() {
+  const { configured, coupleId, user, member, partner } = useCouple();
+  const [presence, setPresence] = useState<HousePresence[]>([]);
+  const [shared, setShared] = useState<HouseShared | null>(null);
+  const [loading, setLoading] = useState(true);
+  const lastWrite = useRef(0);
 
-  useEffect(() => {
-    if (!configured || !coupleId) {
-      setQuestions(getQuizQuestions());
+  const load = useCallback(async () => {
+    const supabase = createClient();
+    if (!supabase || !coupleId) {
+      setLoading(false);
       return;
     }
-    // cloud mode: quiz questions stored per-couple in activity? Keep local per-device
-    // since questions are personal to the couple — store in localStorage for now,
-    // synced best scores go to game_scores.
-    setQuestions(getQuizQuestions());
-  }, [configured, coupleId]);
+    const [pRes, sRes] = await Promise.all([
+      supabase.from("house_presence").select("*").eq("couple_id", coupleId),
+      supabase.from("house_shared").select("*").eq("couple_id", coupleId).maybeSingle(),
+    ]);
+    setPresence(
+      (pRes.data ?? []).map((r) => ({
+        coupleId: r.couple_id,
+        userId: r.user_id,
+        room: r.room as HouseRoom,
+        spot: r.spot as HouseSpot,
+        activity: r.activity as HousePresence["activity"],
+        updatedAt: new Date(r.updated_at).getTime(),
+      }))
+    );
+    if (sRes.data) {
+      setShared({
+        coupleId: sRes.data.couple_id,
+        musicUrl: sRes.data.music_url,
+        musicTitle: sRes.data.music_title,
+        activity: (sRes.data.activity as HouseShared["activity"]) ?? null,
+        updatedBy: sRes.data.updated_by,
+        updatedAt: new Date(sRes.data.updated_at).getTime(),
+      });
+    }
+    setLoading(false);
+  }, [coupleId]);
 
-  const save = useCallback((qs: QuizQuestion[]) => {
-    saveQuizQuestions(qs);
-    setQuestions(qs);
-  }, []);
+  useEffect(() => {
+    void load();
+    if (!configured || !coupleId) return;
+    const supabase = createClient();
+    if (!supabase) return;
+    const channel = supabase
+      .channel(chanTopic(`house:${coupleId}`))
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "house_presence", filter: `couple_id=eq.${coupleId}` },
+        () => void load()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "house_shared", filter: `couple_id=eq.${coupleId}` },
+        () => void load()
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [configured, coupleId, load]);
 
-  return { questions, save };
+  // heartbeat: mark self online in the house (throttled)
+  const beat = useCallback(
+    async (patch?: Partial<Pick<HousePresence, "room" | "spot" | "activity">>) => {
+      const supabase = createClient();
+      if (!supabase || !coupleId || !user) return;
+      const now = Date.now();
+      if (now - lastWrite.current < 800 && !patch) return;
+      lastWrite.current = now;
+      const existing = presence.find((p) => p.userId === user.id);
+      await supabase.from("house_presence").upsert({
+        couple_id: coupleId,
+        user_id: user.id,
+        room: patch?.room ?? existing?.room ?? "living",
+        spot: patch?.spot ?? existing?.spot ?? "door",
+        activity: patch?.activity ?? existing?.activity ?? "idle",
+        updated_at: new Date().toISOString(),
+      });
+    },
+    [coupleId, user, presence]
+  );
+
+  const move = useCallback(
+    async (room: HouseRoom, spot: HouseSpot, activity?: HousePresence["activity"]) => {
+      await beat({ room, spot, activity });
+      void load();
+    },
+    [beat, load]
+  );
+
+  const setActivity = useCallback(
+    async (activity: HousePresence["activity"]) => {
+      const mine = presence.find((p) => p.userId === user?.id);
+      await beat({ activity, room: mine?.room, spot: mine?.spot });
+      void load();
+    },
+    [beat, load, presence, user?.id]
+  );
+
+  const updateShared = useCallback(
+    async (patch: Partial<Pick<HouseShared, "musicUrl" | "musicTitle" | "activity">>) => {
+      const supabase = createClient();
+      if (!supabase || !coupleId || !user) return;
+      const row = {
+        couple_id: coupleId,
+        music_url: patch.musicUrl === undefined ? shared?.musicUrl ?? null : patch.musicUrl,
+        music_title: patch.musicTitle === undefined ? shared?.musicTitle ?? null : patch.musicTitle,
+        activity: patch.activity === undefined ? (shared?.activity ?? null) : patch.activity,
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      };
+      await supabase.from("house_shared").upsert(row);
+      void load();
+    },
+    [coupleId, user, shared, load]
+  );
+
+  const myPresence = presence.find((p) => p.userId === user?.id) ?? null;
+  const partnerPresence = presence.find((p) => p.userId !== user?.id) ?? null;
+
+  return {
+    presence,
+    shared,
+    loading,
+    myPresence,
+    partnerPresence,
+    partner,
+    member,
+    move,
+    beat,
+    setActivity,
+    updateShared,
+    refresh: load,
+  };
+}
+
+/* ── gifts ────────────────────────────────────────────────────────── */
+
+export function useGifts() {
+  const { configured, coupleId, user, member, partner } = useCouple();
+  const [gifts, setGifts] = useState<Gift[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const supabase = createClient();
+    if (!supabase || !coupleId) {
+      setLoading(false);
+      return;
+    }
+    const { data } = await supabase
+      .from("gifts")
+      .select("*")
+      .eq("couple_id", coupleId)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    setGifts(
+      (data ?? []).map((r) => ({
+        id: r.id,
+        coupleId: r.couple_id,
+        senderId: r.sender_id,
+        senderName:
+          r.sender_id === user?.id
+            ? member?.display_name ?? "Та"
+            : partner?.display_name ?? "Хайртай",
+        recipientId: r.recipient_id,
+        type: r.type as Gift["type"],
+        message: r.message,
+        openedAt: r.opened_at ? new Date(r.opened_at).getTime() : null,
+        createdAt: new Date(r.created_at).getTime(),
+      }))
+    );
+    setLoading(false);
+  }, [coupleId, user?.id, member?.display_name, partner?.display_name]);
+
+  useEffect(() => {
+    void load();
+    if (!configured || !coupleId) return;
+    const supabase = createClient();
+    if (!supabase) return;
+    const channel = supabase
+      .channel(chanTopic(`gifts:${coupleId}`))
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "gifts", filter: `couple_id=eq.${coupleId}` },
+        () => void load()
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [configured, coupleId, load]);
+
+  const send = useCallback(
+    async (type: Gift["type"], message: string) => {
+      const supabase = createClient();
+      if (!supabase || !coupleId || !user || !partner) return null;
+      const { data, error } = await supabase
+        .from("gifts")
+        .insert({
+          couple_id: coupleId,
+          sender_id: user.id,
+          recipient_id: partner.user_id,
+          type,
+          message,
+        })
+        .select()
+        .single();
+      if (error || !data) return null;
+      logActivity(coupleId, user.id, "gift_sent", { type });
+      notifyServer("gift", { giftId: data.id });
+      void load();
+      return data.id as string;
+    },
+    [coupleId, user, partner, load]
+  );
+
+  const open = useCallback(
+    async (id: string) => {
+      const supabase = createClient();
+      if (!supabase) return;
+      await supabase.from("gifts").update({ opened_at: new Date().toISOString() }).eq("id", id);
+      void load();
+    },
+    [load]
+  );
+
+  const received = gifts.filter((g) => g.recipientId === user?.id || (!g.recipientId && g.senderId !== user?.id));
+  const sent = gifts.filter((g) => g.senderId === user?.id);
+  const unreadGifts = received.filter((g) => !g.openedAt).length;
+
+  return { gifts, received, sent, unreadGifts, loading, send, open, refresh: load };
+}
+
+/* ── ring ball ────────────────────────────────────────────────────── */
+
+export function useRingEvents() {
+  const { configured, coupleId, user, member, partner } = useCouple();
+  const [events, setEvents] = useState<RingEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const supabase = createClient();
+    if (!supabase || !coupleId) {
+      setLoading(false);
+      return;
+    }
+    const { data } = await supabase
+      .from("ring_events")
+      .select("*")
+      .eq("couple_id", coupleId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    setEvents(
+      (data ?? []).map((r) => ({
+        id: r.id,
+        coupleId: r.couple_id,
+        senderId: r.sender_id,
+        senderName: r.sender_id === user?.id ? member?.display_name ?? "Та" : partner?.display_name ?? "Хайртай",
+        message: r.message,
+        status: r.status as RingEvent["status"],
+        createdAt: new Date(r.created_at).getTime(),
+        respondedAt: r.responded_at ? new Date(r.responded_at).getTime() : undefined,
+      }))
+    );
+    setLoading(false);
+  }, [coupleId, user?.id, member?.display_name, partner?.display_name]);
+
+  useEffect(() => {
+    void load();
+    if (!configured || !coupleId) return;
+    const supabase = createClient();
+    if (!supabase) return;
+    const channel = supabase
+      .channel(chanTopic(`ring:${coupleId}`))
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "ring_events", filter: `couple_id=eq.${coupleId}` },
+        () => void load()
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [configured, coupleId, load]);
+
+  const ring = useCallback(async (message: string) => {
+    const supabase = createClient();
+    if (!supabase) return { ok: false as const, error: "offline" };
+    const { data, error } = await supabase.rpc("send_ring", { p_message: message });
+    if (error) {
+      const map: Record<string, string> = {
+        rate_limited: "Хэтэрхий түр хүлээнэ үү (90 сек)",
+        not_in_couple: "Couple-тэй байх шаардлагатай",
+      };
+      return { ok: false as const, error: map[error.message] ?? error.message };
+    }
+    notifyServer("ring", { ringId: data });
+    void load();
+    return { ok: true as const };
+  }, [load]);
+
+  const respond = useCallback(
+    async (id: string, accept: boolean) => {
+      const supabase = createClient();
+      if (!supabase) return;
+      await supabase.rpc("respond_ring", { p_ring_id: id, p_accept: accept });
+      void load();
+    },
+    [load]
+  );
+
+  const pendingForMe = events.find((e) => e.status === "pending" && e.senderId !== user?.id) ?? null;
+  const myLastRing = events.find((e) => e.senderId === user?.id) ?? null;
+
+  return { events, pendingForMe, myLastRing, loading, ring, respond, refresh: load };
 }

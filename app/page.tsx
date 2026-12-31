@@ -12,17 +12,13 @@ import {
   Mail,
   Moon,
   Sparkles,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 import { useApp } from "@/components/AppContext";
-import { useCouple } from "@/components/CoupleProvider";
-import { useActivity, useBears, useInteractions, useLetters, usePresence } from "@/hooks/useCloud";
 import { TeddyBear } from "@/components/TeddyBear";
-import { TIMEZONES } from "@/lib/constants";
+import { TIMEZONES, DEFAULT_BEAR_PAIR } from "@/lib/constants";
 import { formatDateInZone, formatTimeInZone, timeAgo } from "@/lib/utils";
 import { sounds } from "@/lib/sound";
-import { isSupabaseConfigured } from "@/lib/config";
+import { getInteractions, recordInteraction, getActivities, addActivity } from "@/lib/data";
 
 function useNow() {
   const [now, setNow] = useState<Date | null>(null);
@@ -36,27 +32,27 @@ function useNow() {
 
 export default function HomePage() {
   const { settings } = useApp();
-  const { configured, member, partner } = useCouple();
   const now = useNow();
-  const { bears } = useBears();
-  const { items: activities } = useActivity();
-  const { send: sendInteraction, unread: unreadHugs, partnerId } = useInteractions();
-  const { unreadIncoming: unreadLetters } = useLetters();
-  const { isOnline } = usePresence();
   const [pulse, setPulse] = useState<"hug" | "kiss" | null>(null);
+  const [interactions, setInteractions] = useState(() => getInteractions());
+  const [activities, setActivities] = useState(() => getActivities());
+  const [bears] = useState(() => DEFAULT_BEAR_PAIR);
 
-  const yourName = member?.display_name ?? settings.yourName;
-  const partnerName = partner?.display_name ?? settings.partnerName;
-  const yourAvatar = member?.avatar ?? settings.yourAvatar;
-  const partnerAvatar = partner?.avatar ?? settings.partnerAvatar;
-  const partnerOnline = isOnline(partnerId);
-  const totalUnread = unreadLetters + unreadHugs;
+  const yourName = settings.yourName;
+  const partnerName = settings.partnerName;
+  const yourAvatar = settings.yourAvatar;
+  const partnerAvatar = settings.partnerAvatar;
 
-  const quickAction = (kind: "hug" | "kiss") => {
-    void sendInteraction(kind);
-    sounds[kind === "kiss" ? "kiss" : "hug"]();
-    setPulse(kind);
-    setTimeout(() => setPulse(null), 1200);
+  const quickAction = (kind: "hug" | "kiss" | "iloveyou") => {
+    recordInteraction(kind);
+    sounds[kind === "kiss" ? "kiss" : "love"]();
+    setInteractions(getInteractions());
+    addActivity(`Хайр илгээгдлээ: ${kind}`);
+    setActivities(getActivities());
+    if (kind === "hug" || kind === "kiss") {
+      setPulse(kind);
+      setTimeout(() => setPulse(null), 1200);
+    }
   };
 
   return (
@@ -88,19 +84,6 @@ export default function HomePage() {
             <p className="mt-1 text-xs uppercase tracking-[0.25em] text-lavender-deep/70">
               A LITTLE UNIVERSE MADE FOR TWO
             </p>
-            {configured && partner && (
-              <p className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
-                partnerOnline ? "bg-emerald-100 text-emerald-700" : "bg-night/10 text-night/50"
-              }`}>
-                {partnerOnline ? <Wifi size={11} /> : <WifiOff size={11} />}
-                {partnerName} {partnerOnline ? "онлайн" : "офлайн"}
-              </p>
-            )}
-            {totalUnread > 0 && (
-              <Link href="/letters" className="ml-2 inline-flex items-center gap-1 rounded-full bg-blush px-3 py-1 text-[11px] font-extrabold text-night">
-                <Mail size={11} /> {totalUnread} шинэ
-              </Link>
-            )}
           </div>
           <div className="glass rounded-2xl px-5 py-4 text-center">
             <p className="text-[11px] font-bold uppercase tracking-wider text-night/50">Өнөөдөр</p>
@@ -183,14 +166,7 @@ export default function HomePage() {
         ].map((a) => (
           <button
             key={a.kind}
-            onClick={() => {
-              void sendInteraction(a.kind);
-              sounds[a.kind === "kiss" ? "kiss" : "love"]();
-              if (a.ring) {
-                setPulse(a.ring);
-                setTimeout(() => setPulse(null), 1200);
-              }
-            }}
+            onClick={() => quickAction(a.kind)}
             className={`card group flex items-center justify-between transition-transform hover:scale-[1.02] ${pulse === a.ring ? "ring-4 ring-lavender/60" : ""}`}
           >
             <div className="text-left">
@@ -243,9 +219,9 @@ export default function HomePage() {
           className="grid grid-cols-2 gap-4"
         >
           {[
-            { href: "/letters", icon: Mail, title: "Захидал", desc: unreadLetters > 0 ? `${unreadLetters} шинэ` : "Сэтгэлийн үгс", color: "from-blush/40", badge: unreadLetters },
-            { href: "/games", icon: Gamepad2, title: "Тоглоомууд", desc: "4 тоглоом", color: "from-lavender-light/60", badge: 0 },
-            { href: "/teddy", icon: "🧸", title: "Мишмүүд", desc: "Realtime sync", color: "from-lavender-light/50", badge: 0 },
+            { href: "/letters", icon: Mail, title: "Захидал", desc: "Сэтгэлийн үгс", color: "from-blush/40", badge: 0 },
+            { href: "/games", icon: Gamepad2, title: "Тоглоомууд", desc: "6 тоглоом", color: "from-lavender-light/60", badge: 0 },
+            { href: "/teddy", icon: "🧸", title: "Мишмүүд", desc: "Хөгжүүлэх", color: "from-lavender-light/50", badge: 0 },
             { href: "/christmas", icon: Gift, title: "Цагаан", desc: "Шинэ жил", color: "from-blush/50", badge: 0 },
           ].map((item) => (
             <Link
@@ -269,11 +245,9 @@ export default function HomePage() {
         </motion.div>
       </div>
 
-      {!isSupabaseConfigured() && (
-        <p className="text-center text-[11px] text-night/40">
-          Local горим — Supabase тохируулагдаагүй тул өгөгдөл зөвхөн энэ төхөөрөмжид хадгалагдана.
-        </p>
-      )}
+      <p className="text-center text-[11px] text-night/40">
+        Хоёр хүний дэлхий ♡
+      </p>
     </div>
   );
 }

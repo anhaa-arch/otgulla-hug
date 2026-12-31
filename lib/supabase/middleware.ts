@@ -22,26 +22,9 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const path = request.nextUrl.pathname;
-  const isAuthPage = ["/login", "/signup", "/forgot-password", "/reset-password"].some((p) =>
-    path.startsWith(p)
-  );
-
-  if (!user && !isAuthPage && !path.startsWith("/api")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
-  }
-
-  if (user && isAuthPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return NextResponse.redirect(url);
-  }
+  // Public website and games are immediately accessible without login.
+  // Refresh the session cookie if one already exists, without redirecting.
+  await supabase.auth.getUser();
 
   return response;
 }

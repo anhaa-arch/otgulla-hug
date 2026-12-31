@@ -74,8 +74,14 @@ export function countdownTo(targetISO: string): {
   };
 }
 
+/**
+ * Returns the exact next New Year midnight in Mongolia local time (Asia/Ulaanbaatar, UTC+8).
+ * Independent of the visitor's computer timezone.
+ */
 export function nextNewYear(): Date {
-  const now = new Date();
-  const year = now.getFullYear() + 1;
-  return new Date(Date.UTC(year, 0, 1, 0, 0, 0));
+  const UTC_PLUS_8_MS = 8 * 60 * 60 * 1000;
+  const nowInUb = new Date(Date.now() + UTC_PLUS_8_MS);
+  const nextYear = nowInUb.getUTCFullYear() + 1;
+  // Jan 1, nextYear 00:00:00 UTC+8 === Dec 31, (nextYear-1) 16:00:00 UTC
+  return new Date(Date.UTC(nextYear - 1, 11, 31, 16, 0, 0));
 }

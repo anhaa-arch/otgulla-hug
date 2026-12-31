@@ -19,7 +19,7 @@ A real-time romantic web app for two — Mongolia ❤️ South Korea. Built with
 | `/login` `/signup` `/forgot-password` `/reset-password` `/onboarding` | Auth + couple setup |
 | `/teddy`     | Each member customizes their own bear — changes sync in real time         |
 | `/hug`       | 7 interaction types, realtime delivery, presence, unread badges           |
-| `/games`     | Heart Catcher, Memory Match, Quiz compare + cross-device XO Together      |
+| `/games`     | Heart Catcher, Memory Match, Roadmap (romantic journey) + XO Together      |
 | `/letters`   | Send/receive/reply/archive/search letters, drafts stay private            |
 | `/christmas` | Snowfall, tree, lights, gifts, NY countdown & letter, music toggle (off)  |
 | `/profile`   | Name, avatar, password, theme, push settings, invite code, export, delete |
@@ -36,7 +36,7 @@ cp .env.example .env.local   # then fill in values
 ### 2. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor** → run `supabase/migrations/0001_init.sql`, then `0002_rotate_invite.sql`.
+2. **SQL Editor** → run `supabase/migrations/0001_init.sql`, then `0002_rotate_invite.sql`, then `0003_house_gifts_ring.sql`, then `0004_game_types.sql`.
 3. **Project Settings → API** → copy:
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
    - Publishable/anon key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -102,3 +102,4 @@ git push -u origin main
 - Push notifications require HTTPS and browser permission; iOS needs the app added to Home Screen.
 - The featured Mongolian letter is in `lib/constants.ts` → `FEATURED_LETTER_BODY` (verbatim).
 - Sounds are generated with the Web Audio API (no audio files).
+- The Roadmap Game is a romantic journey through 7 levels with challenges and rewards.

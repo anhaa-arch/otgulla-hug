@@ -178,7 +178,7 @@ export function XOTogetherCloud() {
       <button onClick={() => void refresh()} className="block w-full text-center text-[11px] font-bold text-night/40 hover:text-night">
         ⟳ Realtime sync
       </button>
-      <p className="text-center text-[10px] text-night/40">Тоглоомын state PostgreSQL-д хадгалагдана, realtime дамжина.</p>
+      <p className="text-center text-[10px] text-night/40">Тоглоомын байдал PostgreSQL-д хадгалагдана, realtime дамжина.</p>
     </div>
   );
 }

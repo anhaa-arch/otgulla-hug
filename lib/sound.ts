@@ -75,4 +75,11 @@ export const sounds = {
     if (!enabled) return;
     tone(520, 0, 0.06, "triangle", 0.07);
   },
+  ring() {
+    if (!enabled) return;
+    for (let i = 0; i < 3; i++) {
+      tone(1047, i * 0.35, 0.25, "sine", 0.1);
+      tone(1319, i * 0.35 + 0.12, 0.3, "sine", 0.08);
+    }
+  },
 };

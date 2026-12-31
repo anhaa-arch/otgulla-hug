@@ -95,7 +95,7 @@ export default function LettersPage() {
                 )}
               </p>
               {!configured && (
-                <p className="mt-1 text-[11px] text-night/45">Local горим — cloud sync идэвхгүй</p>
+                <p className="mt-1 text-[11px] text-night/45">Local горим — sync идэвхгүй</p>
               )}
             </header>
 

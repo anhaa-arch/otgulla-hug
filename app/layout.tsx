@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Quicksand, Nunito, Caveat } from "next/font/google";
+import { Quicksand, Nunito, Caveat, Cormorant_Garamond, Montserrat } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
+import { NewYearCelebration } from "@/components/NewYearCelebration";
 import { APP_NAME, TAGLINE } from "@/lib/constants";
 
 const quicksand = Quicksand({
@@ -22,6 +23,19 @@ const caveat = Caveat({
   weight: ["500", "600", "700"],
 });
 
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-cormorant",
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+});
+
+const montserrat = Montserrat({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-montserrat",
+  weight: ["300", "400", "500", "600", "700", "800"],
+});
+
 export const metadata: Metadata = {
   title: `${APP_NAME} ♡ ${TAGLINE}`,
   description: "A little universe made for two.",
@@ -37,9 +51,14 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="mn" className={`${quicksand.variable} ${nunito.variable} ${caveat.variable}`}>
+    <html
+      lang="mn"
+      className={`${quicksand.variable} ${nunito.variable} ${caveat.variable} ${cormorant.variable} ${montserrat.variable}`}
+    >
       <body>
-        <AppShell>{children}</AppShell>
+        <NewYearCelebration>
+          <AppShell>{children}</AppShell>
+        </NewYearCelebration>
       </body>
     </html>
   );

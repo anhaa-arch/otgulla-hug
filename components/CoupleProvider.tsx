@@ -94,7 +94,6 @@ export function CoupleProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setMembers([]);
     setCoupleId(null);
-    router.push("/login");
     router.refresh();
   }, [supabase, router]);
 

@@ -137,7 +137,7 @@ export interface Database {
         Row: {
           id: string;
           couple_id: string;
-          game_type: "xo" | "heart-catcher" | "memory" | "quiz";
+          game_type: "xo" | "heart-catcher" | "memory";
           state: Json;
           current_turn_user_id: string | null;
           status: "active" | "finished" | "cancelled";
@@ -148,7 +148,7 @@ export interface Database {
         Insert: {
           id?: string;
           couple_id: string;
-          game_type: "xo" | "heart-catcher" | "memory" | "quiz";
+          game_type: "xo" | "heart-catcher" | "memory";
           state?: Json;
           current_turn_user_id?: string | null;
           status?: "active" | "finished" | "cancelled";
@@ -164,7 +164,7 @@ export interface Database {
           id: string;
           couple_id: string;
           user_id: string;
-          game_type: "heart-catcher" | "memory" | "quiz";
+          game_type: "heart-catcher" | "memory" | "bloom" | "signal";
           score: number;
           detail: Json | null;
           created_at: string;
@@ -173,7 +173,7 @@ export interface Database {
           id?: string;
           couple_id: string;
           user_id: string;
-          game_type: "heart-catcher" | "memory" | "quiz";
+          game_type: "heart-catcher" | "memory" | "bloom" | "signal";
           score: number;
           detail?: Json | null;
           created_at?: string;
@@ -227,6 +227,92 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["rate_limits"]["Insert"]>;
         Relationships: [];
       };
+      house_presence: {
+        Row: {
+          couple_id: string;
+          user_id: string;
+          room: "living" | "music" | "bedroom";
+          spot: string;
+          activity: "idle" | "watching-tv" | "listening" | "sleeping" | "playing";
+          updated_at: string;
+        };
+        Insert: {
+          couple_id: string;
+          user_id: string;
+          room?: "living" | "music" | "bedroom";
+          spot?: string;
+          activity?: "idle" | "watching-tv" | "listening" | "sleeping" | "playing";
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["house_presence"]["Insert"]>;
+        Relationships: [];
+      };
+      house_shared: {
+        Row: {
+          couple_id: string;
+          music_url: string | null;
+          music_title: string | null;
+          activity: Json | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          couple_id: string;
+          music_url?: string | null;
+          music_title?: string | null;
+          activity?: Json | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["house_shared"]["Insert"]>;
+        Relationships: [];
+      };
+      gifts: {
+        Row: {
+          id: string;
+          couple_id: string;
+          sender_id: string;
+          recipient_id: string | null;
+          type: "rose" | "teddy" | "cake" | "letter" | "stars";
+          message: string;
+          opened_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          couple_id: string;
+          sender_id: string;
+          recipient_id?: string | null;
+          type: "rose" | "teddy" | "cake" | "letter" | "stars";
+          message?: string;
+          opened_at?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["gifts"]["Insert"]>;
+        Relationships: [];
+      };
+      ring_events: {
+        Row: {
+          id: string;
+          couple_id: string;
+          sender_id: string;
+          message: string;
+          status: "pending" | "accepted" | "dismissed" | "expired";
+          created_at: string;
+          responded_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          couple_id: string;
+          sender_id: string;
+          message?: string;
+          status?: "pending" | "accepted" | "dismissed" | "expired";
+          created_at?: string;
+          responded_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["ring_events"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -251,6 +337,8 @@ export interface Database {
       couple_partner_id: { Args: { p_couple_id: string }; Returns: string };
       rotate_invite_code: { Args: Record<string, never>; Returns: string };
       delete_couple_data: { Args: { p_user_id: string }; Returns: undefined };
+      send_ring: { Args: { p_message?: string }; Returns: string };
+      respond_ring: { Args: { p_ring_id: string; p_accept: boolean }; Returns: undefined };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

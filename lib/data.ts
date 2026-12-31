@@ -1,15 +1,14 @@
 "use client";
 
 import { getJSON, setJSON, uid } from "./storage";
-import type { Activity, GameScore, Interaction, InteractionKind, Letter, QuizQuestion } from "./types";
-import { DEFAULT_LETTERS, DEFAULT_QUIZ_QUESTIONS } from "./constants";
+import type { Activity, GameScore, Interaction, InteractionKind, Letter } from "./types";
+import { DEFAULT_LETTERS } from "./constants";
 
 const K = {
   interactions: "interactions",
   letters: "letters",
   activities: "activities",
   scores: "scores",
-  quiz: "quiz",
 };
 
 export function getInteractions(): Interaction[] {
@@ -83,17 +82,4 @@ export function saveScore(gameId: string, best: number, detail?: string): void {
 
 export function getBestScore(gameId: string): number {
   return getScores().find((s) => s.gameId === gameId)?.best ?? 0;
-}
-
-export function getQuizQuestions(): QuizQuestion[] {
-  const stored = getJSON<QuizQuestion[]>(K.quiz, null as unknown as QuizQuestion[]);
-  if (!Array.isArray(stored) || stored.length === 0) {
-    setJSON(K.quiz, DEFAULT_QUIZ_QUESTIONS);
-    return DEFAULT_QUIZ_QUESTIONS;
-  }
-  return stored;
-}
-
-export function saveQuizQuestions(questions: QuizQuestion[]): void {
-  setJSON(K.quiz, questions);
 }

@@ -1,191 +1,253 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { motion } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Gamepad2,
   Gift,
   Heart,
-  Home,
+  House,
   Mail,
   Snowflake,
   ToyBrick,
-  User,
+  Menu,
+  X,
 } from "lucide-react";
 import { AppProvider, useApp } from "@/components/AppContext";
-import { CoupleProvider, useCouple } from "@/components/CoupleProvider";
+import { CoupleProvider } from "@/components/CoupleProvider";
 import { FloatingHearts, Starfield } from "@/components/Starfield";
-import { APP_NAME, TAGLINE } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 import { setSoundEnabled } from "@/lib/sound";
 
-const NAV = [
-  { href: "/", label: "Нүүр", icon: Home },
-  { href: "/teddy", label: "Мишмүүд", icon: ToyBrick },
-  { href: "/hug", label: "Тэврэлт", icon: Heart },
-  { href: "/games", label: "Тоглоом", icon: Gamepad2 },
-  { href: "/letters", label: "Захидал", icon: Mail },
-  { href: "/christmas", label: "Цагаан", icon: Snowflake },
-  { href: "/profile", label: "Профайл", icon: User },
+const GAME_NAV = [
+  { href: "/house", label: "Гэр", icon: House, color: "bg-amber-100" },
+  { href: "/games", label: "Тоглоом", icon: Gamepad2, color: "bg-rose-100" },
+  { href: "/gifts", label: "Бэлэг", icon: Gift, color: "bg-pink-100" },
+  { href: "/letters", label: "Захидал", icon: Mail, color: "bg-purple-100" },
+  { href: "/teddy", label: "Мишмүүд", icon: ToyBrick, color: "bg-orange-100" },
 ];
-
-const BARE_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/onboarding"];
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { settings } = useApp();
-  const { configured, loading, user, coupleId, member, partner } = useCouple();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const isChristmas = pathname.startsWith("/christmas");
-  const isBare = BARE_PATHS.some((p) => pathname.startsWith(p));
+  const isGameRoute = GAME_NAV.some(({ href }) => pathname.startsWith(href)) || pathname === "/hug";
 
   useEffect(() => {
     setSoundEnabled(settings.soundEnabled);
   }, [settings.soundEnabled]);
 
   useEffect(() => {
-    document.body.classList.remove("theme-blush", "theme-night");
-    if (settings.theme !== "moonlight") {
-      document.body.classList.add(`theme-${settings.theme}`);
-    }
-    return () => document.body.classList.remove("theme-blush", "theme-night");
+    document.body.classList.remove("theme-blush", "theme-night", "theme-dark");
+    if (settings.theme === "blush") document.body.classList.add("theme-blush");
+    if (settings.theme === "night" || settings.theme === "dark") document.body.classList.add("theme-night");
+    return () => document.body.classList.remove("theme-blush", "theme-night", "theme-dark");
   }, [settings.theme]);
 
-  // couple-mode routing guards
-  useEffect(() => {
-    if (!configured || loading || isBare) return;
-    if (!user) {
-      router.replace("/login");
-      return;
-    }
-    if (!coupleId && !pathname.startsWith("/onboarding")) {
-      router.replace("/onboarding");
-    }
-  }, [configured, loading, user, coupleId, isBare, pathname, router]);
+  const yourAvatar = settings.yourAvatar;
+  const partnerAvatar = settings.partnerAvatar;
 
-  if (configured && loading) {
+  // Game-style immersive viewport
+  if (isGameRoute) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <motion.div
-          className="h-14 w-14 rounded-full border-4 border-lavender border-t-transparent"
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-        />
-      </div>
-    );
-  }
+      <div className={`relative min-h-screen overflow-hidden bg-gradient-to-b from-pink-50 via-amber-50 to-teal-50 ${isChristmas ? "christmas-scope" : ""}`}>
+        {!isChristmas && <Starfield />}
+        {!isChristmas && settings.showFloatingHearts && <FloatingHearts />}
 
-  if (isBare) {
-    return (
-      <div className="relative min-h-screen">
-        <Starfield />
-        <FloatingHearts count={6} />
-        <main className="relative z-10">{children}</main>
-      </div>
-    );
-  }
+        {/* Game-style top bar */}
+        <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 bg-white/80 backdrop-blur-md border-b border-pink-200/50">
+          <Link href="/house" className="flex items-center gap-2">
+            <motion.span
+              className="text-2xl"
+              animate={{ scale: [1, 1.15, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >
+              🏠
+            </motion.span>
+            <span className="font-hand text-xl text-pink-600">{APP_NAME}</span>
+          </Link>
 
-  // cloud mode but not joined yet → onboarding only
-  if (configured && user && !coupleId) {
-    return (
-      <div className="relative min-h-screen">
-        <Starfield />
-        <main className="relative z-10 flex min-h-screen items-center justify-center p-4">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">{yourAvatar}</span>
+            <motion.span
+              className="text-pink-500"
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 1.5, repeat: Infinity }}
+            >
+              ♡
+            </motion.span>
+            <span className="text-lg">{partnerAvatar}</span>
+          </div>
+
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="p-2 rounded-full hover:bg-pink-100 transition-colors"
+          >
+            {menuOpen ? <X size={24} className="text-pink-600" /> : <Menu size={24} className="text-pink-600" />}
+          </button>
+        </div>
+
+        {/* Game-style menu overlay */}
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="fixed top-16 left-4 right-4 z-40 bg-white/95 backdrop-blur-xl rounded-3xl p-4 shadow-2xl border border-pink-200"
+            >
+              <div className="grid grid-cols-3 gap-3">
+                {GAME_NAV.map(({ href, label, icon: Icon, color }) => {
+                  const active = pathname.startsWith(href);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setMenuOpen(false)}
+                      className={`flex flex-col items-center gap-2 p-3 rounded-2xl transition-all ${
+                        active ? `${color} ring-2 ring-pink-400 shadow-lg` : "hover:bg-pink-50"
+                      }`}
+                    >
+                      <Icon size={24} className={active ? "text-pink-600" : "text-gray-500"} />
+                      <span className={`text-xs font-bold ${active ? "text-pink-700" : "text-gray-600"}`}>
+                        {label}
+                      </span>
+                    </Link>
+                  );
+                })}
+                <Link
+                  href="/hug"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-pink-50 transition-all"
+                >
+                  <Heart size={24} className="text-gray-500" />
+                  <span className="text-xs font-bold text-gray-600">Тэврэлт</span>
+                </Link>
+                <Link
+                  href="/christmas"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-pink-50 transition-all"
+                >
+                  <Snowflake size={24} className="text-gray-500" />
+                  <span className="text-xs font-bold text-gray-600">Цагаан</span>
+                </Link>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Game viewport */}
+        <main className="relative z-10 pt-16 h-screen overflow-hidden">
           {children}
         </main>
       </div>
     );
   }
 
-  const yourName = member?.display_name ?? settings.yourName;
-  const partnerName = partner?.display_name ?? settings.partnerName;
-  const yourAvatar = member?.avatar ?? settings.yourAvatar;
-  const partnerAvatar = partner?.avatar ?? settings.partnerAvatar;
-
+  // Traditional layout for non-game routes (home, etc.)
   return (
-    <div className={`relative min-h-screen ${isChristmas ? "christmas-scope" : ""}`}>
+    <div className={`relative min-h-screen bg-gradient-to-b from-pink-50 to-amber-50 ${isChristmas ? "christmas-scope" : ""}`}>
       {!isChristmas && <Starfield />}
       {!isChristmas && settings.showFloatingHearts && <FloatingHearts />}
 
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-lavender/30 bg-white/40 backdrop-blur-xl lg:flex">
-        <Link href="/" className="flex flex-col items-center gap-1 px-6 py-8">
+      {/* Simple top nav for non-game routes */}
+      <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 bg-white/80 backdrop-blur-md border-b border-pink-200/50">
+        <Link href="/" className="flex items-center gap-2">
           <motion.span
-            className="text-3xl"
-            animate={{ scale: [1, 1.12, 1] }}
-            transition={{ duration: 2.4, repeat: Infinity }}
+            className="text-2xl"
+            animate={{ scale: [1, 1.15, 1] }}
+            transition={{ duration: 2, repeat: Infinity }}
           >
             ♡
           </motion.span>
-          <span className="text-lg font-extrabold tracking-wide">{APP_NAME}</span>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night/50">
-            {TAGLINE}
-          </span>
+          <span className="font-hand text-xl text-pink-600">{APP_NAME}</span>
         </Link>
 
-        <nav className="flex-1 space-y-1 px-3">
-          {NAV.map(({ href, label, icon: Icon }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all ${
-                  active ? "navlink-active shadow-sm" : "text-night/60 hover:bg-white/50 hover:text-night"
-                }`}
-              >
-                <Icon size={18} />
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="px-6 pb-8 text-center">
-          <p className="text-lg">
-            {yourAvatar} <span className="text-blush-deep">♡</span> {partnerAvatar}
-          </p>
-          <p className="font-hand text-2xl text-lavender-deep">
-            {yourName} ↔ {partnerName}
-          </p>
+        <div className="flex items-center gap-2">
+          <span className="text-lg">{yourAvatar}</span>
+          <motion.span
+            className="text-pink-500"
+            animate={{ scale: [1, 1.2, 1] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
+          >
+            ♡
+          </motion.span>
+          <span className="text-lg">{partnerAvatar}</span>
         </div>
-      </aside>
 
-      {/* Main */}
-      <main className="relative z-10 pb-24 lg:pl-64 lg:pb-8">
-        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-10">{children}</div>
+        <button
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="p-2 rounded-full hover:bg-pink-100 transition-colors"
+        >
+          {menuOpen ? <X size={24} className="text-pink-600" /> : <Menu size={24} className="text-pink-600" />}
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="fixed top-16 left-4 right-4 z-40 bg-white/95 backdrop-blur-xl rounded-3xl p-4 shadow-2xl border border-pink-200"
+          >
+            <div className="grid grid-cols-3 gap-3">
+              {GAME_NAV.map(({ href, label, icon: Icon, color }) => {
+                const active = pathname.startsWith(href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex flex-col items-center gap-2 p-3 rounded-2xl transition-all ${
+                      active ? `${color} ring-2 ring-pink-400 shadow-lg` : "hover:bg-pink-50"
+                    }`}
+                  >
+                    <Icon size={24} className={active ? "text-pink-600" : "text-gray-500"} />
+                    <span className={`text-xs font-bold ${active ? "text-pink-700" : "text-gray-600"}`}>
+                      {label}
+                    </span>
+                  </Link>
+                );
+              })}
+              <Link
+                href="/hug"
+                onClick={() => setMenuOpen(false)}
+                className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-pink-50 transition-all"
+              >
+                <Heart size={24} className="text-gray-500" />
+                <span className="text-xs font-bold text-gray-600">Тэврэлт</span>
+              </Link>
+              <Link
+                href="/christmas"
+                onClick={() => setMenuOpen(false)}
+                className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-pink-50 transition-all"
+              >
+                <Snowflake size={24} className="text-gray-500" />
+                <span className="text-xs font-bold text-gray-600">Цагаан</span>
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <main className="relative z-10 pt-16 pb-24 px-4">
+        <div className="mx-auto max-w-2xl">{children}</div>
       </main>
-
-      {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-lavender/30 bg-white/70 backdrop-blur-xl no-scrollbar lg:hidden">
-        {NAV.map(({ href, label, icon: Icon }) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={`flex min-w-[62px] flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-bold transition-colors ${
-                active ? "text-lavender-deep" : "text-night/50"
-              }`}
-            >
-              <Icon size={19} className={active ? "text-blush-deep" : ""} />
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
     </div>
   );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <AppProvider>
-      <CoupleProvider>
+    <CoupleProvider>
+      <AppProvider>
         <ShellInner>{children}</ShellInner>
-      </CoupleProvider>
-    </AppProvider>
+      </AppProvider>
+    </CoupleProvider>
   );
 }

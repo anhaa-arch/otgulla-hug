@@ -6,6 +6,35 @@
   --font-quicksand: "Quicksand", "Nunito", system-ui, sans-serif;
   --font-nunito: "Nunito", system-ui, sans-serif;
   --font-caveat: "Caveat", cursive;
+  --font-cormorant: "Cormorant Garamond", Georgia, serif;
+  --font-montserrat: "Montserrat", system-ui, sans-serif;
+
+  /* semantic theme tokens (light default) */
+  --bg-1: #fff9fd;
+  --bg-2: #f7f0fd;
+  --bg-3: #fdebf3;
+  --ink: #292747;
+  --ink-soft: rgba(41, 39, 71, 0.6);
+  --ink-faint: rgba(41, 39, 71, 0.4);
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-solid: rgba(255, 255, 255, 0.85);
+  --surface-border: rgba(255, 255, 255, 0.6);
+  --input-bg: rgba(255, 255, 255, 0.7);
+  --shadow-color: rgba(41, 39, 71, 0.18);
+}
+
+body.theme-dark {
+  --bg-1: #171430;
+  --bg-2: #1d1830;
+  --bg-3: #241f42;
+  --ink: #f4ecff;
+  --ink-soft: rgba(244, 236, 255, 0.62);
+  --ink-faint: rgba(244, 236, 255, 0.38);
+  --surface: rgba(38, 32, 66, 0.55);
+  --surface-solid: rgba(30, 26, 54, 0.9);
+  --surface-border: rgba(185, 165, 232, 0.22);
+  --input-bg: rgba(23, 20, 48, 0.7);
+  --shadow-color: rgba(0, 0, 0, 0.45);
 }
 
 html,
@@ -14,34 +43,49 @@ body {
 }
 
 body {
-  @apply bg-cream text-night antialiased;
+  @apply antialiased;
+  color: var(--ink);
+  background-color: var(--bg-1);
   background-image:
-    radial-gradient(ellipse at 20% -10%, rgba(233, 223, 253, 0.9), transparent 55%),
-    radial-gradient(ellipse at 90% 110%, rgba(244, 201, 221, 0.55), transparent 55%),
-    linear-gradient(180deg, #FFF9FD 0%, #F7F0FD 100%);
+    radial-gradient(ellipse at 20% -10%, var(--bg-3), transparent 55%),
+    radial-gradient(ellipse at 90% 110%, rgba(244, 201, 221, 0.35), transparent 55%),
+    linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
   background-attachment: fixed;
+  transition: background-color 0.4s ease, color 0.4s ease;
 }
 
-.theme-blush body,
 body.theme-blush {
   background-image:
     radial-gradient(ellipse at 20% -10%, rgba(244, 201, 221, 0.85), transparent 55%),
     radial-gradient(ellipse at 90% 110%, rgba(233, 223, 253, 0.8), transparent 55%),
-    linear-gradient(180deg, #FFF6FA 0%, #FCEBF2 100%);
+    linear-gradient(180deg, #fff6fa 0%, #fcebf2 100%);
 }
 
-.theme-night body,
 body.theme-night {
+  --bg-1: #141126;
+  --bg-2: #1a1533;
+  --bg-3: #221d40;
+  --ink: #fff9fd;
+  --ink-soft: rgba(255, 249, 253, 0.6);
+  --ink-faint: rgba(255, 249, 253, 0.38);
+  --surface: rgba(30, 26, 58, 0.6);
+  --surface-solid: rgba(24, 20, 46, 0.92);
+  --surface-border: rgba(185, 165, 232, 0.25);
+  --input-bg: rgba(20, 17, 40, 0.75);
+  --shadow-color: rgba(0, 0, 0, 0.5);
   background-image:
     radial-gradient(ellipse at 20% -10%, rgba(58, 50, 99, 0.95), transparent 55%),
     radial-gradient(ellipse at 90% 110%, rgba(41, 39, 71, 0.9), transparent 55%),
-    linear-gradient(180deg, #241F42 0%, #1D1830 100%);
-  color: #FFF9FD;
+    linear-gradient(180deg, #1d1830 0%, #171430 100%);
 }
 
 @layer components {
   .glass {
-    @apply bg-white/55 backdrop-blur-xl border border-white/60 shadow-soft;
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 10px 40px -12px var(--shadow-color);
   }
   .glass-dark {
     @apply bg-night/70 backdrop-blur-xl border border-lavender/30 shadow-soft;
@@ -50,33 +94,115 @@ body.theme-night {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all duration-200 select-none cursor-pointer;
   }
   .btn-primary {
-    @apply btn bg-gradient-to-r from-lavender to-blush text-night shadow-heart hover:shadow-glow hover:scale-[1.03] active:scale-95;
+    @apply btn text-night shadow-heart hover:shadow-glow hover:scale-[1.03] active:scale-95;
+    background: linear-gradient(135deg, #b9a5e8 0%, #e9dffd 55%, #f4c9dd 100%);
   }
   .btn-ghost {
-    @apply btn bg-white/60 text-night border border-lavender/50 hover:bg-white/90 hover:scale-[1.02] active:scale-95;
+    @apply btn border hover:scale-[1.02] active:scale-95;
+    background: var(--surface-solid);
+    color: var(--ink);
+    border-color: var(--surface-border);
   }
   .btn-dark {
     @apply btn bg-night text-cream hover:bg-night-soft hover:scale-[1.02] active:scale-95;
   }
   .card {
     @apply glass rounded-3xl p-5 sm:p-6;
+    background: var(--surface);
   }
   .input {
-    @apply w-full rounded-2xl border border-lavender/40 bg-white/70 px-4 py-2.5 text-sm text-night placeholder:text-night/40 focus:outline-none focus:ring-2 focus:ring-lavender/60 focus:border-transparent;
+    @apply w-full rounded-2xl border px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-lavender/60 focus:border-transparent;
+    background: var(--input-bg);
+    border-color: var(--surface-border);
+    color: var(--ink);
+  }
+  .input::placeholder {
+    color: var(--ink-faint);
   }
   .label {
-    @apply block text-xs font-bold uppercase tracking-wider text-night/60 mb-1.5;
+    @apply block text-xs font-bold uppercase tracking-wider mb-1.5;
+    color: var(--ink-soft);
   }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold bg-lavender-light text-night/70 border border-lavender/40;
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border;
+    background: var(--surface-solid);
+    color: var(--ink-soft);
+    border-color: var(--surface-border);
   }
   .navlink-active {
-    @apply bg-gradient-to-r from-lavender/30 to-blush/30 text-night font-bold;
+    background: linear-gradient(135deg, rgba(185, 165, 232, 0.35), rgba(244, 201, 221, 0.35));
+    color: var(--ink);
+    font-weight: 700;
   }
 }
 
+/* semantic text helpers that follow the theme */
+.ink { color: var(--ink); }
+.ink-soft { color: var(--ink-soft); }
+.ink-faint { color: var(--ink-faint); }
+
 .font-hand {
   font-family: var(--font-caveat), cursive;
+}
+
+.font-display {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+.font-luxury {
+  font-family: var(--font-montserrat), system-ui, sans-serif;
+}
+
+@keyframes nyShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes nyNebulaDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(2%, -3%, 0) scale(1.08); opacity: 0.85; }
+}
+
+@keyframes nyPulseRing {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.85; }
+  100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+}
+
+@keyframes nyHaloBreath {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.12); }
+}
+
+.ny-shimmer-text {
+  background-size: 220% 220%;
+  animation: nyShimmer 5s ease-in-out infinite;
+}
+
+.ny-nebula-1 {
+  animation: nyNebulaDrift 18s ease-in-out infinite;
+}
+
+.ny-nebula-2 {
+  animation: nyNebulaDrift 24s ease-in-out infinite reverse;
+}
+
+.ny-halo-breath {
+  animation: nyHaloBreath 3.6s ease-in-out infinite;
+}
+
+.ny-pulse-ring {
+  animation: nyPulseRing 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-shimmer-text,
+  .ny-nebula-1,
+  .ny-nebula-2,
+  .ny-halo-breath,
+  .ny-pulse-ring {
+    animation: none !important;
+  }
 }
 
 /* handwritten letter paper */
@@ -108,9 +234,62 @@ body.theme-night {
 /* christmas scope */
 .christmas-scope {
   background: linear-gradient(180deg, #10182e 0%, #1b2340 55%, #2a1f3d 100%);
-  color: #FFF9FD;
+  color: #fff9fd;
 }
 .christmas-scope .glass { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.14); }
-.christmas-scope .input { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: #FFF9FD; }
+.christmas-scope .input { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: #fff9fd; }
 .christmas-scope .input::placeholder { color: rgba(255,249,253,0.45); }
 .christmas-scope .label { color: rgba(255,249,253,0.6); }
+
+/* Game-specific animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(180deg); }
+}
+
+@keyframes bounce-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.3); }
+  50% { box-shadow: 0 0 40px rgba(236, 72, 153, 0.6); }
+}
+
+.game-float { animation: float 3s ease-in-out infinite; }
+.game-sparkle { animation: sparkle 2s ease-in-out infinite; }
+.game-bounce { animation: bounce-soft 2s ease-in-out infinite; }
+.game-wiggle { animation: wiggle 1s ease-in-out infinite; }
+.game-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+
+/* Game-specific UI elements */
+.game-card {
+  @apply bg-white/90 backdrop-blur-md rounded-3xl p-4 shadow-xl border-2 border-pink-200;
+}
+
+.game-button {
+  @apply px-6 py-3 rounded-full font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105 active:scale-95;
+}
+
+.game-button-primary {
+  @apply game-button bg-gradient-to-r from-pink-500 to-purple-500 text-white;
+}
+
+.game-button-secondary {
+  @apply game-button bg-white text-gray-700 border-2 border-pink-300;
+}
+
+.game-badge {
+  @apply px-3 py-1 rounded-full text-xs font-bold bg-pink-100 text-pink-700;
+}

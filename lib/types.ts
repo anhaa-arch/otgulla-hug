@@ -11,7 +11,7 @@ export interface Profile {
 export interface AppSettings {
   soundEnabled: boolean;
   notificationsEnabled: boolean;
-  theme: "moonlight" | "blush";
+  theme: "moonlight" | "blush" | "night" | "dark" | "light";
   showFloatingHearts: boolean;
   yourName: string;
   partnerName: string;
@@ -83,16 +83,76 @@ export interface GameScore {
   detail?: string;
 }
 
-export interface QuizQuestion {
-  id: string;
-  question: string;
-  options: string[];
-  answerIndex: number;
-  hint?: string;
-}
-
 export interface Activity {
   id: string;
   text: string;
+  createdAt: number;
+}
+
+/* ── shared house ────────────────────────────────────────────────── */
+
+export type HouseRoom = "living" | "music" | "bedroom";
+export type HouseSpot =
+  | "door"
+  | "sofa-left"
+  | "sofa-right"
+  | "tv"
+  | "music"
+  | "bed-left"
+  | "bed-right"
+  | "window";
+
+export interface HousePresence {
+  coupleId: string;
+  userId: string;
+  room: HouseRoom;
+  spot: HouseSpot;
+  activity: "idle" | "watching-tv" | "listening" | "sleeping" | "playing";
+  updatedAt: number;
+}
+
+export interface HouseShared {
+  coupleId: string;
+  musicUrl: string | null;
+  musicTitle: string | null;
+  activity: {
+    type: "tv" | "music" | "sleep" | "game";
+    fromUserId: string;
+    status: "pending" | "accepted" | "declined";
+    label: string;
+    at: number;
+  } | null;
+  updatedBy?: string | null;
+  updatedAt: number;
+}
+
+/* ── ring ball ───────────────────────────────────────────────────── */
+
+export type RingStatus = "pending" | "accepted" | "dismissed" | "expired";
+
+export interface RingEvent {
+  id: string;
+  coupleId: string;
+  senderId: string;
+  senderName: string;
+  message: string;
+  status: RingStatus;
+  createdAt: number;
+  respondedAt?: number;
+}
+
+/* ── gifts ───────────────────────────────────────────────────────── */
+
+export type GiftType = "rose" | "teddy" | "cake" | "letter" | "stars";
+
+export interface Gift {
+  id: string;
+  coupleId: string;
+  senderId: string;
+  senderName: string;
+  recipientId: string | null;
+  type: GiftType;
+  message: string;
+  openedAt: number | null;
   createdAt: number;
 }

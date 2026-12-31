@@ -2,7 +2,6 @@ import type {
   AppSettings,
   BearPair,
   Letter,
-  QuizQuestion,
   TeddyConfig,
 } from "./types";
 
@@ -139,40 +138,6 @@ export const FEATURED_LETTER_BODY = `Миний хамгийн онцгой хү
 3 гаруй жил хамт байсан шигээ цаашдаа ч олон жилийг хамтдаа туулмаар байна.
 Чамдаа маш их хайртай. Удахгүй уулзъя, миний хайр. ❤️
 Үргэлж чинийх... ♡`;
-
-export const DEFAULT_QUIZ_QUESTIONS: QuizQuestion[] = [
-  {
-    id: "q1",
-    question: "Бид хэдэн жил хамтжаад байна вэ?",
-    options: ["1 жил", "2 жил", "3 жил", "5 жил"],
-    answerIndex: 2,
-    hint: "Гурван жилээс удаан",
-  },
-  {
-    id: "q2",
-    question: "Отгонжаргал хаана амьдардаг вэ?",
-    options: ["Монгол", "Япон", "Солонгос", "АНУ"],
-    answerIndex: 2,
-  },
-  {
-    id: "q3",
-    question: "Би хаана төрсөн вэ?",
-    options: ["Улаанбаатар", "Эрдэнэт", "Дархан", "Чойбалсан"],
-    answerIndex: 0,
-  },
-  {
-    id: "q4",
-    question: "Тэрний дуртай өнгө аль вэ?",
-    options: ["Цэнхэр", "Ногоон", "Ягаан", "Саарал"],
-    answerIndex: 2,
-  },
-  {
-    id: "q5",
-    question: "Тэдний дуртай хоол аль вэ?",
-    options: ["Бууз", "Цуйван", "Паста", "Суши"],
-    answerIndex: 0,
-  },
-];
 
 export const DEFAULT_LETTERS: Letter[] = [
   {

@@ -166,7 +166,9 @@ export default function ChristmasPage() {
     };
   }, [musicOn]);
 
-  const cd = now ? countdownTo(nextNewYear().toISOString()) : null;
+  const nyTarget = nextNewYear();
+  const cd = now ? countdownTo(nyTarget.toISOString()) : null;
+  const targetYear = new Date(nyTarget.getTime() + 8 * 3600000).getUTCFullYear();
 
   const saveLetter = () => {
     if (!draft.trim()) return;
@@ -200,7 +202,7 @@ export default function ChristmasPage() {
           <ChristmasTree />
 
           <div className="flex items-center justify-center gap-2 text-sm font-bold text-white/80">
-            <Timer size={16} /> Шинэ жил хүртэл
+            <Timer size={16} /> {targetYear} он гарахад (Улаанбаатар UTC+8)
           </div>
           <div className="grid grid-cols-4 gap-2">
             {[
@@ -216,19 +218,31 @@ export default function ChristmasPage() {
             ))}
           </div>
 
-          {/* music toggle */}
-          <button
-            onClick={() => {
-              setMusicOn((m) => !m);
-              sounds.click();
-            }}
-            className={`mx-auto flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-all ${
-              musicOn ? "bg-blush text-night shadow-heart" : "bg-white/10 text-white/80 hover:bg-white/20"
-            }`}
-          >
-            <Music size={16} /> {musicOn ? "Дуу: ON" : "Дуу: OFF"}
-          </button>
-          <p className="text-[10px] text-white/40">Дуу default-аар унтраалттай байна</p>
+          {/* music toggle & preview */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              onClick={() => {
+                setMusicOn((m) => !m);
+                sounds.click();
+              }}
+              className={`flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-all ${
+                musicOn ? "bg-blush text-night shadow-heart" : "bg-white/10 text-white/80 hover:bg-white/20"
+              }`}
+            >
+              <Music size={16} /> {musicOn ? "Дуу: ON" : "Дуу: OFF"}
+            </button>
+            <button
+              onClick={() => {
+                window.dispatchEvent(
+                  new CustomEvent("ny2027:preview", { detail: { stage: "countdown10" } })
+                );
+              }}
+              className="flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-300/15 px-5 py-2 text-sm font-bold text-amber-200 transition-all hover:bg-amber-300/25"
+            >
+              🎆 2027 салют үзэх
+            </button>
+          </div>
+          <p className="text-[10px] text-white/40">Дуу анхдагчаар унтраалттай байна · Бодит цагийн хуваарь: 2027-01-01 00:00 (UTC+8)</p>
         </div>
 
         {/* NY letter + gifts */}
@@ -239,7 +253,7 @@ export default function ChristmasPage() {
             </h2>
             <textarea
               className="input min-h-[120px] !bg-white/10 !border-white/20"
-              placeholder="2026 онд чамд юу болох вэ?"
+              placeholder="2027 онд чамд юу болох вэ?"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
             />

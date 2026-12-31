@@ -6,10 +6,12 @@ import { INTERACTION_LABELS } from "@/lib/constants";
 import type { InteractionType } from "@/lib/supabase/database.types";
 
 const PayloadSchema = z.object({
-  kind: z.enum(["interaction", "letter", "letter_read", "game"]),
+  kind: z.enum(["interaction", "letter", "letter_read", "game", "gift", "ring"]),
   interactionId: z.string().uuid().optional(),
   letterId: z.string().uuid().optional(),
   gameId: z.string().uuid().optional(),
+  giftId: z.string().uuid().optional(),
+  ringId: z.string().uuid().optional(),
 });
 
 const TITLES: Record<string, string> = {
@@ -17,6 +19,8 @@ const TITLES: Record<string, string> = {
   letter: "Шинэ захидал 💌",
   letter_read: "Захидал уншигдлаа 👀",
   game: "Тоглоомын урилга 🎮",
+  gift: "Шинэ бэлэг 🎁",
+  ring: "Ring Ball 📳",
 };
 
 function urlBase64ToUint8Array(base64: string): Uint8Array {
@@ -44,7 +48,7 @@ export async function POST(req: Request) {
   }
   const parsed = PayloadSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ ok: false }, { status: 400 });
-  const { kind, interactionId, letterId, gameId } = parsed.data;
+  const { kind, interactionId, letterId, gameId, giftId, ringId } = parsed.data;
 
   const vapidPublic = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const vapidPrivate = process.env.VAPID_PRIVATE_KEY;
@@ -108,6 +112,29 @@ export async function POST(req: Request) {
     recipientId = partner ?? null;
     bodyText = "Танд XO тоглоомын урилга ирлээ!";
     url = "/games";
+  } else if (kind === "gift" && giftId) {
+    const { data: row } = await service
+      .from("gifts")
+      .select("sender_id, recipient_id, type")
+      .eq("id", giftId)
+      .single();
+    if (!row || row.sender_id !== user.id) return NextResponse.json({ ok: false }, { status: 403 });
+    recipientId = row.recipient_id;
+    bodyText = "Танд шинэ бэлэг ирлээ! 🎁";
+    url = "/gifts";
+  } else if (kind === "ring" && ringId) {
+    const { data: row } = await service
+      .from("ring_events")
+      .select("sender_id, couple_id, status")
+      .eq("id", ringId)
+      .single();
+    if (!row || row.sender_id !== user.id || row.status !== "pending") {
+      return NextResponse.json({ ok: false }, { status: 403 });
+    }
+    const { data: partner } = await service.rpc("couple_partner_id", { p_couple_id: row.couple_id });
+    recipientId = partner ?? null;
+    bodyText = "Чамайг дуудахыг хүсч байна 📳";
+    url = "/";
   }
 
   if (!recipientId) return NextResponse.json({ ok: false, reason: "no_recipient" });
